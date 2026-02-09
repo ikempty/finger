@@ -699,16 +699,287 @@
     return pickOne(rng, pool);
   }
 
-  function buildPlayfulBlocks(core, main, userA, userB, actions, rng) {
-    const observe = `${pickOne(rng, PLAYFUL_TONE.observeLeads)} ${core.observe} ${buildAxisScenario(main.axis, userA, userB, main.roleContext, rng)}`;
-    const trigger = `${pickOne(rng, PLAYFUL_TONE.triggerLeads)} ${core.trigger} ${pickOne(rng, PLAYFUL_TONE.triggerNudges)}`;
-    const mine = `${pickOne(rng, PLAYFUL_TONE.mineLeads)} ${core.mine} ${pickOne(rng, PLAYFUL_TONE.mineNudges)}`;
-    const prescription = `${pickOne(rng, PLAYFUL_TONE.prescriptionLeads)} まず、${actions[0]} 次に、${actions[1]} ${pickOne(rng, PLAYFUL_TONE.prescriptionNudges)}`;
+  const HOUSE_ACCIDENT_PATTERNS = Object.freeze([
+    Object.freeze({
+      id: "P1",
+      first: "ゴミ袋が7割で替える人と、限界まで詰める人の組み合わせです。",
+      second: "どっちが正しいかではなく、基準が違うだけです。"
+    }),
+    Object.freeze({
+      id: "P2",
+      first: "皿洗いが終わっても、シンクの水滴を拭くかで空気が変わります。",
+      second: "終わりの定義が違うだけです。"
+    }),
+    Object.freeze({
+      id: "P3",
+      first: "床の髪の毛が1〜2本で気になる人と、気にならない人の組み合わせです。",
+      second: "清潔の基準が違うだけです。"
+    }),
+    Object.freeze({
+      id: "P4",
+      first: "トイレットペーパーの交換が、なぜか片方に寄りやすいです。",
+      second: "量ではなく、気づく責任が偏るだけです。"
+    }),
+    Object.freeze({
+      id: "P5",
+      first: "洗濯物を畳むタイミングが噛み合いません。",
+      second: "都度派とまとめ派のズレが出るだけです。"
+    }),
+    Object.freeze({
+      id: "P6",
+      first: "在庫が切れてから買う人と、切れる前に補充する人の組み合わせです。",
+      second: "心配性ではなく、基準が違うだけです。"
+    }),
+    Object.freeze({
+      id: "P7",
+      first: "浴室の排水口に気づいた人が、先に触る流れになりやすいです。",
+      second: "手間の量ではなく、気づく順番が違うだけです。"
+    }),
+    Object.freeze({
+      id: "P8",
+      first: "キッチン布巾の交換時期がずれて、片方だけが先に気になりやすいです。",
+      second: "衛生の感覚が違うだけです。"
+    }),
+    Object.freeze({
+      id: "P9",
+      first: "詰め替え容器が空でも、本体を買うタイミングが揃いにくいです。",
+      second: "危機感のラインが違うだけです。"
+    }),
+    Object.freeze({
+      id: "P10",
+      first: "食器を拭いてしまう人と、自然乾燥で戻す人で小さく噛み合いにくいです。",
+      second: "丁寧さではなく、完了の線引きが違うだけです。"
+    })
+  ]);
+
+  const HOUSE_BEHAVIOR_CANDIDATES = Object.freeze([
+    Object.freeze({
+      id: "B01",
+      tags: Object.freeze(["detail_finish", "preempt_rule"]),
+      text: "終わりの定義を揃えたいので、シンクの水滴や拭き残しまで確認しやすいです。"
+    }),
+    Object.freeze({
+      id: "B02",
+      tags: Object.freeze(["detail_finish"]),
+      text: "床の髪の毛を見つけると後回しにしづらく、その場でコロコロを取りに行きやすいです。"
+    }),
+    Object.freeze({
+      id: "B03",
+      tags: Object.freeze(["detail_finish", "role_clear"]),
+      text: "排水口やフィルターの変化に先に気づくので、担当を決めてから動きたくなりやすいです。"
+    }),
+    Object.freeze({
+      id: "B04",
+      tags: Object.freeze(["preempt_rule"]),
+      text: "在庫切れを避けたいので、洗剤とトイペは残り一つの時点で補充しやすいです。"
+    }),
+    Object.freeze({
+      id: "B05",
+      tags: Object.freeze(["preempt_rule", "role_clear"]),
+      text: "ゴミ袋は7割で結ぶルールを作ると動きやすく、例外は後で相談しやすいです。"
+    }),
+    Object.freeze({
+      id: "B06",
+      tags: Object.freeze(["flex_batch", "big_picture"]),
+      text: "細かい片づけは後でまとめる前提で、目立つ散らかりから一気に片づけやすいです。"
+    }),
+    Object.freeze({
+      id: "B07",
+      tags: Object.freeze(["flex_batch"]),
+      text: "洗濯は回し始めが早い一方で、畳む工程だけは夜にまとめて進めやすいです。"
+    }),
+    Object.freeze({
+      id: "B08",
+      tags: Object.freeze(["flex_batch", "start_fast"]),
+      text: "帰宅直後は動線を優先するので、袋や箱の処理は食後にまとめてやりやすいです。"
+    }),
+    Object.freeze({
+      id: "B09",
+      tags: Object.freeze(["big_picture", "role_clear"]),
+      text: "見た目より手順を優先しやすく、作業順が決まると片づけが一気に進みやすいです。"
+    }),
+    Object.freeze({
+      id: "B10",
+      tags: Object.freeze(["tone_buffer"]),
+      text: "指摘するときは言い方を整えたいので、気づいても一拍置いてから伝えやすいです。"
+    }),
+    Object.freeze({
+      id: "B11",
+      tags: Object.freeze(["tone_buffer", "detail_finish"]),
+      text: "汚れに気づいても空気を見て声をかけるため、掃除の開始が少し遅れやすいです。"
+    }),
+    Object.freeze({
+      id: "B12",
+      tags: Object.freeze(["role_clear"]),
+      text: "役割が曖昧なまま進むと止まりやすいので、誰が捨てるかを先に決めたくなりやすいです。"
+    }),
+    Object.freeze({
+      id: "B13",
+      tags: Object.freeze(["role_clear", "preempt_rule"]),
+      text: "家事の担当表があると安定しやすく、終わった印を残して次へ回しやすいです。"
+    }),
+    Object.freeze({
+      id: "B14",
+      tags: Object.freeze(["big_picture", "flex_batch"]),
+      text: "都度対応より週末にまとめる方が合うので、平日は一時置きが増えやすいです。"
+    }),
+    Object.freeze({
+      id: "B15",
+      tags: Object.freeze(["detail_finish", "quiet_track"]),
+      text: "音の少ない時間に細部を整えたいので、就寝前に水回りを仕上げやすいです。"
+    }),
+    Object.freeze({
+      id: "B16",
+      tags: Object.freeze(["start_fast", "role_clear"]),
+      text: "気づいた瞬間に手を出しやすいので、途中でもゴミを見つけると先に結びやすいです。"
+    }),
+    Object.freeze({
+      id: "B17",
+      tags: Object.freeze(["preempt_rule", "quiet_track"]),
+      text: "在庫メモを静かに更新しておき、買い物前に不足だけ拾って戻しやすいです。"
+    }),
+    Object.freeze({
+      id: "B18",
+      tags: Object.freeze(["flex_batch", "quiet_track"]),
+      text: "「あとでまとめてやる」が悪意なく出やすいので、締切を言葉にすると安定しやすいです。"
+    }),
+    Object.freeze({
+      id: "B19",
+      tags: Object.freeze(["detail_finish"]),
+      text: "タオルの湿りや匂いに気づきやすく、交換日を決めておくと回しやすいです。"
+    }),
+    Object.freeze({
+      id: "B20",
+      tags: Object.freeze(["big_picture"]),
+      text: "掃除機より先に床の物をどける流れを作ると、全体を短時間で整えやすいです。"
+    }),
+    Object.freeze({
+      id: "B21",
+      tags: Object.freeze(["role_clear", "start_fast"]),
+      text: "食器は担当を分けると迷いが減るので、洗う人と拭く人を固定しやすいです。"
+    }),
+    Object.freeze({
+      id: "B22",
+      tags: Object.freeze(["tone_buffer", "flex_batch"]),
+      text: "その場で強く言わずに様子を見るため、不満はメモで整理してから話しやすいです。"
+    }),
+    Object.freeze({
+      id: "B23",
+      tags: Object.freeze(["preempt_rule", "detail_finish"]),
+      text: "生ごみのにおいを残したくないので、量が少なくても夜に口を結びやすいです。"
+    }),
+    Object.freeze({
+      id: "B24",
+      tags: Object.freeze(["flex_batch", "big_picture"]),
+      text: "見える場所を先に整える癖があり、見えない場所は週末にまとめて触りやすいです。"
+    })
+  ]);
+
+  function pushUnique(target, value) {
+    if (!target.includes(value)) {
+      target.push(value);
+    }
+  }
+
+  function buildHouseTags(axes) {
+    const tags = [];
+    if (axes.SN === "S") {
+      pushUnique(tags, "detail_finish");
+    } else {
+      pushUnique(tags, "big_picture");
+    }
+
+    if (axes.JP === "J") {
+      pushUnique(tags, "preempt_rule");
+    } else {
+      pushUnique(tags, "flex_batch");
+    }
+
+    if (axes.TF === "T") {
+      pushUnique(tags, "role_clear");
+    } else {
+      pushUnique(tags, "tone_buffer");
+    }
+
+    if (axes.EI === "E") {
+      pushUnique(tags, "start_fast");
+    } else {
+      pushUnique(tags, "quiet_track");
+    }
+
+    return tags;
+  }
+
+  function scoreBehavior(candidate, tags) {
+    let score = 0;
+    for (let i = 0; i < candidate.tags.length; i += 1) {
+      if (tags.includes(candidate.tags[i])) {
+        score += 1;
+      }
+    }
+    return score;
+  }
+
+  function pickBehaviorCandidate(rng, tags, excludedId) {
+    const scored = HOUSE_BEHAVIOR_CANDIDATES.map(function mapCandidate(candidate) {
+      return {
+        candidate: candidate,
+        score: scoreBehavior(candidate, tags)
+      };
+    });
+
+    scored.sort(function sortScore(a, b) {
+      return b.score - a.score;
+    });
+
+    const topScore = scored[0] ? scored[0].score : 0;
+    let pool = scored
+      .filter(function filterTop(item) {
+        return item.score === topScore;
+      })
+      .map(function mapTop(item) {
+        return item.candidate;
+      });
+
+    if (!pool.length || topScore === 0) {
+      pool = HOUSE_BEHAVIOR_CANDIDATES.slice();
+    }
+
+    if (excludedId) {
+      const withoutExcluded = pool.filter(function filterExcluded(candidate) {
+        return candidate.id !== excludedId;
+      });
+      if (withoutExcluded.length) {
+        pool = withoutExcluded;
+      }
+    }
+
+    return pickOne(rng, pool);
+  }
+
+  function buildHouseholdBlocks(axesA, axesB, rng) {
+    const accident = pickOne(rng, HOUSE_ACCIDENT_PATTERNS);
+    const tagsA = buildHouseTags(axesA);
+    const tagsB = buildHouseTags(axesB);
+    const behaviorA = pickBehaviorCandidate(rng, tagsA, "");
+    const behaviorB = pickBehaviorCandidate(rng, tagsB, behaviorA.id);
+
     return {
-      observe: observe,
-      trigger: trigger,
-      mine: mine,
-      prescription: prescription
+      tagsA: tagsA,
+      tagsB: tagsB,
+      accident: {
+        first: accident.first,
+        second: accident.second
+      },
+      formation: {
+        name: "司令塔×実行型",
+        commander: "司令塔：気づく・決める担当です",
+        executor: "実行：迷わず片づける担当です",
+        behaviorHeading: "家事のクセは、こう出やすいです",
+        behaviorA: behaviorA.text,
+        behaviorB: behaviorB.text,
+        tonightRule: "今夜は「完了条件」を1つだけ決めてください（例：ゴミは7割で結びます）"
+      }
     };
   }
 
@@ -742,43 +1013,23 @@
     const rng = createRng(daily.seed);
     const axesA = splitAxes(userA.mbti);
     const axesB = splitAxes(userB.mbti);
-    const picked = chooseConflictIds(axesA, axesB, rng);
-    const main = renderConflict(picked[0], { A: userA.name, B: userB.name }, axesA, axesB);
-    const sub = picked[1] ? renderConflict(picked[1], { A: userA.name, B: userB.name }, axesA, axesB) : null;
-
-    const observeCore = joinTwo(main.observe, sub ? sub.observe : null, rng);
-    const triggerCore = joinTwo(main.trigger, sub ? sub.trigger : null, rng);
-    const mineCore = joinTwo(main.mine, sub ? sub.mine : null, rng);
-
-    const actionPool = sub ? main.prescription.concat(sub.prescription) : main.prescription.slice();
-    const actions = pickManyUnique(rng, actionPool, 2);
-    const blocks = buildPlayfulBlocks(
-      {
-        observe: observeCore,
-        trigger: triggerCore,
-        mine: mineCore
-      },
-      main,
-      userA,
-      userB,
-      actions,
-      rng
-    );
-    const summaryTemplate = pickOne(rng, PLAYFUL_TONE.summaryTemplates);
-    const summary = fillTemplate(summaryTemplate, {
-      label: main.label,
-      A: userA.name,
-      B: userB.name
-    });
+    const household = buildHouseholdBlocks(axesA, axesB, rng);
 
     return {
       seed: daily.seed,
       dateKey: daily.dateKey,
       pairText: `${userA.name}さん × ${userB.name}さん`,
       mbtiText: `${userA.mbti} × ${userB.mbti}`,
-      summary: summary,
-      types: picked,
-      blocks: blocks
+      nameA: userA.name,
+      nameB: userB.name,
+      blocks: {
+        accident: household.accident,
+        formation: household.formation
+      },
+      tags: {
+        a: household.tagsA,
+        b: household.tagsB
+      }
     };
   }
 

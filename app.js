@@ -112,9 +112,9 @@
 
   function renderIntro() {
     app.innerHTML = `
-      <section class="panel">
+      <section class="panel panel-intro">
         <p class="eyebrow">SMARTPHONE RITUAL</p>
-        <h1 class="title">FINGER POWER ORACLE</h1>
+        <h1 class="title">同棲ルール錬金所</h1>
         <p class="subtitle">二人の指先を照合し、関係性の波形を解析します。</p>
         <button id="startBtn" class="btn btn-primary">照合を開始します</button>
       </section>
@@ -496,7 +496,26 @@
 
   function buildShareText() {
     if (!state.result) return "";
-    return `${state.result.pairText}（${state.result.mbtiText}）\n\n${state.result.summary}\n\n#フィンガーパワー診断`;
+    return [
+      `${state.result.pairText}（${state.result.mbtiText}）`,
+      "",
+      "先頭の一撃（事故ポイント）",
+      state.result.blocks.accident.first,
+      state.result.blocks.accident.second,
+      "",
+      "おすすめの家事フォーメーションです",
+      state.result.blocks.formation.name,
+      state.result.blocks.formation.commander,
+      state.result.blocks.formation.executor,
+      state.result.blocks.formation.behaviorHeading,
+      `${state.result.nameA}さん：${state.result.blocks.formation.behaviorA}`,
+      `${state.result.nameB}さん：${state.result.blocks.formation.behaviorB}`,
+      state.result.blocks.formation.tonightRule,
+      "",
+      "信じるかどうかは、あなたたち次第です。",
+      "",
+      "#同棲ルール錬金所"
+    ].join("\n");
   }
 
   async function copyFallback(text) {
@@ -516,7 +535,7 @@
   }
 
   async function shareResult() {
-    const title = "照合結果（フィンガーパワー診断）";
+    const title = "照合結果（同棲ルール錬金所）";
     const text = buildShareText();
     if (!text) return;
 
@@ -552,20 +571,19 @@
         <p class="mbti-line">${escapeHtml(state.result.mbtiText)}</p>
 
         <article class="result-block">
-          <h3>観測</h3>
-          <p>${escapeHtml(state.result.blocks.observe)}</p>
+          <h3>先頭の一撃（事故ポイント）</h3>
+          <p class="result-line">${escapeHtml(state.result.blocks.accident.first)}</p>
+          <p class="result-line">${escapeHtml(state.result.blocks.accident.second)}</p>
         </article>
         <article class="result-block">
-          <h3>起点</h3>
-          <p>${escapeHtml(state.result.blocks.trigger)}</p>
-        </article>
-        <article class="result-block">
-          <h3>地雷</h3>
-          <p>${escapeHtml(state.result.blocks.mine)}</p>
-        </article>
-        <article class="result-block">
-          <h3>処方箋</h3>
-          <p>${escapeHtml(state.result.blocks.prescription)}</p>
+          <h3>おすすめの家事フォーメーションです</h3>
+          <p class="formation-name">${escapeHtml(state.result.blocks.formation.name)}</p>
+          <p class="result-line">${escapeHtml(state.result.blocks.formation.commander)}</p>
+          <p class="result-line">${escapeHtml(state.result.blocks.formation.executor)}</p>
+          <p class="result-subhead">${escapeHtml(state.result.blocks.formation.behaviorHeading)}</p>
+          <p class="result-line">${escapeHtml(state.result.nameA)}さん：${escapeHtml(state.result.blocks.formation.behaviorA)}</p>
+          <p class="result-line">${escapeHtml(state.result.nameB)}さん：${escapeHtml(state.result.blocks.formation.behaviorB)}</p>
+          <p class="result-subhead">${escapeHtml(state.result.blocks.formation.tonightRule)}</p>
         </article>
         <p class="closing">信じるかどうかは、あなたたち次第です。</p>
       </section>
