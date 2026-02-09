@@ -603,6 +603,7 @@
       id: conflictId,
       axis: axis,
       label: conflict.label,
+      roleContext: roleContext,
       observe: conflict.observe.map(function mapItem(text) {
         return fillTemplate(text, merged);
       }),
@@ -625,6 +626,90 @@
     });
     const second = candidatePool.length ? pickOne(rng, candidatePool) : first;
     return `${first} ${second}`;
+  }
+
+  const PLAYFUL_TONE = Object.freeze({
+    observeLeads: [
+      "まず二人の掛け合いを見ていると、こんな癖が出ています。",
+      "ここが面白いところで、会話の入り方に二人らしさが出ています。",
+      "会話の波形をのぞくと、二人のテンポにこの特徴が見えます。"
+    ],
+    triggerLeads: [
+      "すれ違いのスイッチは、だいたいこの瞬間に入ります。",
+      "空気がピリッとしやすいのは、次のタイミングです。",
+      "悪意ではなく、噛み合いがズレる入口はここです。"
+    ],
+    triggerNudges: [
+      "この場面、心当たりがある日はかなり精度高めです。",
+      "ここが整うだけで、会話の重さはかなり下げやすいです。",
+      "忙しい日ほど再現しやすいので、先回りして気づけると強いです。"
+    ],
+    mineLeads: [
+      "ここは地雷ポイントなので、短く刺します。",
+      "二人の関係で効きやすいNGは、次の一手です。",
+      "笑って済ませたいですが、ここは本当に火力が高いです。"
+    ],
+    mineNudges: [
+      "この言い方が出る日は、いったん深呼吸が正解です。",
+      "ここだけ避けると、不要な衝突はかなり減らしやすいです。",
+      "この地雷は小さく見えて、あとから効いてきやすいです。"
+    ],
+    prescriptionLeads: [
+      "処方箋はシンプルに二つです。",
+      "明日から効きやすい動きは、この二手で十分です。",
+      "難しい理論より、まずは次の二つを回してください。"
+    ],
+    prescriptionNudges: [
+      "この順番で回すと、二人の掛け合いが自然に軽くなりやすいです。",
+      "まず一週間だけ試すと、体感で差が出やすいです。",
+      "二人専用の会話テンポが作れれば、空気はかなり安定しやすいです。"
+    ],
+    summaryTemplates: [
+      "{label}が鍵です。{A}さんの一歩に{B}さんがどう返すかをそろえると、会話が一気に回りやすくなります。",
+      "{label}が鍵です。{A}さんと{B}さんは反応の順番を合わせるだけで、詰まりがほどけやすいです。",
+      "{label}が鍵です。二人の掛け合いは相性があるので、返し方を決めると流れが整いやすいです。"
+    ]
+  });
+
+  function buildAxisScenario(axis, userA, userB, roleContext, rng) {
+    const A = userA.name;
+    const B = userB.name;
+    const roleA = roleContext || { focusA: "視点A", focusB: "視点B", energyA: "動きA", energyB: "動きB" };
+
+    const poolByAxis = {
+      SN: [
+        `${A}さんが${roleA.focusA}から話し始めると、${B}さんは${roleA.focusB}を先に聞きたくなりやすいです。まるで同じ地図を別の縮尺で見ている状態です。`,
+        `${A}さんが${roleA.focusA}を整えるほど、${B}さんは${roleA.focusB}へ飛びたくなりやすいです。会話のカメラ倍率がズレる時に起きる反応です。`
+      ],
+      TF: [
+        `${A}さんが${roleA.focusA}を守ろうとすると、${B}さんは${roleA.focusB}の温度を先に確かめたくなりやすいです。取扱説明書モードと保健室モードが同時に起動しているイメージです。`,
+        `${A}さんが${roleA.focusA}を短くまとめると、${B}さんは${roleA.focusB}をもう一段欲しくなりやすいです。優しさの型が違うだけで、目的は同じです。`
+      ],
+      JP: [
+        `${A}さんが${roleA.energyA}で進めると、${B}さんは${roleA.energyB}で調整したくなりやすいです。旅のしおり派と現地アレンジ派の掛け合いに近いです。`,
+        `${A}さんが${roleA.focusA}を固定すると、${B}さんは${roleA.focusB}を見て動かしたくなりやすいです。段取りと瞬発力の得意分野がぶつかる瞬間です。`
+      ],
+      EI: [
+        `${A}さんが${roleA.energyA}で回復し、${B}さんが${roleA.energyB}で回復するため、返答テンポに差が出やすいです。実況席と編集室が同時進行しているような状態です。`,
+        `${A}さんが${roleA.focusA}を始めると、${B}さんは${roleA.focusB}の時間を確保したくなりやすいです。距離の問題ではなく、充電方式の違いです。`
+      ]
+    };
+
+    const pool = poolByAxis[axis] || poolByAxis.SN;
+    return pickOne(rng, pool);
+  }
+
+  function buildPlayfulBlocks(core, main, userA, userB, actions, rng) {
+    const observe = `${pickOne(rng, PLAYFUL_TONE.observeLeads)} ${core.observe} ${buildAxisScenario(main.axis, userA, userB, main.roleContext, rng)}`;
+    const trigger = `${pickOne(rng, PLAYFUL_TONE.triggerLeads)} ${core.trigger} ${pickOne(rng, PLAYFUL_TONE.triggerNudges)}`;
+    const mine = `${pickOne(rng, PLAYFUL_TONE.mineLeads)} ${core.mine} ${pickOne(rng, PLAYFUL_TONE.mineNudges)}`;
+    const prescription = `${pickOne(rng, PLAYFUL_TONE.prescriptionLeads)} まず、${actions[0]} 次に、${actions[1]} ${pickOne(rng, PLAYFUL_TONE.prescriptionNudges)}`;
+    return {
+      observe: observe,
+      trigger: trigger,
+      mine: mine,
+      prescription: prescription
+    };
   }
 
   function normalizeUser(user) {
@@ -661,14 +746,30 @@
     const main = renderConflict(picked[0], { A: userA.name, B: userB.name }, axesA, axesB);
     const sub = picked[1] ? renderConflict(picked[1], { A: userA.name, B: userB.name }, axesA, axesB) : null;
 
-    const observe = joinTwo(main.observe, sub ? sub.observe : null, rng);
-    const trigger = joinTwo(main.trigger, sub ? sub.trigger : null, rng);
-    const mine = joinTwo(main.mine, sub ? sub.mine : null, rng);
+    const observeCore = joinTwo(main.observe, sub ? sub.observe : null, rng);
+    const triggerCore = joinTwo(main.trigger, sub ? sub.trigger : null, rng);
+    const mineCore = joinTwo(main.mine, sub ? sub.mine : null, rng);
 
     const actionPool = sub ? main.prescription.concat(sub.prescription) : main.prescription.slice();
     const actions = pickManyUnique(rng, actionPool, 2);
-    const prescription = `まず、${actions[0]} 次に、${actions[1]}`;
-    const summary = `${main.label}が鍵です。${actions[0]}`;
+    const blocks = buildPlayfulBlocks(
+      {
+        observe: observeCore,
+        trigger: triggerCore,
+        mine: mineCore
+      },
+      main,
+      userA,
+      userB,
+      actions,
+      rng
+    );
+    const summaryTemplate = pickOne(rng, PLAYFUL_TONE.summaryTemplates);
+    const summary = fillTemplate(summaryTemplate, {
+      label: main.label,
+      A: userA.name,
+      B: userB.name
+    });
 
     return {
       seed: daily.seed,
@@ -677,12 +778,7 @@
       mbtiText: `${userA.mbti} × ${userB.mbti}`,
       summary: summary,
       types: picked,
-      blocks: {
-        observe: observe,
-        trigger: trigger,
-        mine: mine,
-        prescription: prescription
-      }
+      blocks: blocks
     };
   }
 
